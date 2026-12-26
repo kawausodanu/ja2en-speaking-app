@@ -1,11 +1,12 @@
 const CACHE_PREFIX = "ja2en-speaking-app-shell-";
-const CACHE = `${CACHE_PREFIX}1`;
+const CACHE = `${CACHE_PREFIX}2`;
 const ROOT = self.registration.scope;
 const entry = new URL("index.html", ROOT).href;
 const shell = new Set([
   "index.html",
   "css/style.css",
   "js/app.js",
+  "js/calendar.js",
   "js/storage.js",
   "js/review.js",
   "js/import-export.js",

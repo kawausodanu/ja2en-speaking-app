@@ -2,13 +2,15 @@ import {
   addDays, CARD_FIELDS, CATEGORIES, createState, localDate, normalizeCard, readStoredState,
   replaceStoredState, SOURCE_LABELS, STATUS_LABELS, STORAGE_KEY, updateStoredState,
 } from "./storage.js";
-import { getStudyPlan, NEW_LIMIT, recordAnswer, reserveNextNew, returnToReview } from "./review.js";
+import { getExtraPlan, getStudyPlan, NEW_LIMIT, recordAnswer, reserveNextNew, returnToReview, startExtraRound } from "./review.js";
 import { downloadBackup, mergeCards, parseBackup, parseCardCsv } from "./import-export.js";
+import { getStudyCalendar, monthStart } from "./calendar.js";
 
 const $ = selector => document.querySelector(selector);
 const views = ["study", "cards", "settings"];
 const dateFormat = new Intl.DateTimeFormat("ja-JP", { month: "long", day: "numeric", weekday: "short", timeZone: "UTC" });
 const shortDateFormat = new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric", timeZone: "UTC" });
+const monthFormat = new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "long", timeZone: "UTC" });
 const categoryStyles = [
   ["work", "mint"], ["technical", "blue"], ["talk", "purple"], ["home", "amber"],
   ["shopping", "rose"], ["car", "blue"], ["service", "mint"], ["culture", "purple"],
@@ -18,7 +20,9 @@ const PAGE_SIZE = 40;
 let state = null;
 let activeView = "study";
 let today = localDate();
+let calendarDay = today;
 let studyMode = "dashboard";
+let studyRound = null;
 let shownEntry = null;
 let shownCard = null;
 let answerVisible = false;
@@ -107,8 +111,51 @@ function summarizeCards() {
 
 function nextStudyText({ totals, nextReview }) {
   if (nextReview) return `次回の復習は ${formatDate(nextReview)} です。`;
-  if (totals.NEW) return "新しいカードは明日出題されます。";
+  if (totals.NEW) return "次の通常学習は明日です。";
   return "カード一覧から新しい表現を追加できます。";
+}
+
+function renderCalendar(focusDay = false) {
+  const { weeks, activity } = getStudyCalendar(state.history, calendarDay);
+  const rows = weeks.map(week => {
+    const row = element("tr");
+    for (const date of week) {
+      const cell = element("td");
+      if (date) {
+        const learned = activity.get(date);
+        const selected = date === calendarDay;
+        const day = element("button", learned ? "calendar-day learned" : "calendar-day", Number(date.slice(-2)));
+        day.type = "button";
+        day.dataset.date = date;
+        day.tabIndex = selected ? 0 : -1;
+        day.setAttribute("aria-pressed", String(selected));
+        if (date === today) day.setAttribute("aria-current", "date");
+        day.setAttribute("aria-label", `${formatDate(date)}${learned ? `、${learned.cards.size} 問を学習` : ""}`);
+        cell.append(day);
+      }
+      row.append(cell);
+    }
+    return row;
+  });
+  const days = $("#calendar-days");
+  days.replaceChildren(...rows);
+  const month = formatDate(calendarDay, monthFormat);
+  if ($("#calendar-month").textContent !== month) updateText("calendar-month", month);
+  updateText("calendar-month-count", `${activity.size} 日学習`);
+  const date = $("#calendar-date");
+  date.dateTime = calendarDay;
+  date.textContent = formatDate(calendarDay);
+  const summary = activity.get(calendarDay);
+  updateText("calendar-summary", summary
+    ? `${summary.cards.size} 問を学習 · 出た ${summary.pass} 回 · まだ ${summary.miss} 回`
+    : "学習記録はありません。");
+  if (focusDay) days.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+}
+
+function stepCalendarMonth(offset) {
+  const date = monthStart(calendarDay, offset);
+  calendarDay = date === monthStart(today) ? today : date;
+  renderCalendar();
 }
 
 function renderCategories(groups) {
@@ -134,16 +181,24 @@ function renderCategories(groups) {
 function renderDashboard(plan) {
   const stats = summarizeCards();
   const remaining = plan.total - plan.attempts.length;
+  const extra = getExtraPlan(state, today);
+  const extraAvailable = Boolean(state.cards.length && (!plan.next || extra.next));
   const date = $("#today-date");
   date.dateTime = today;
   date.textContent = formatDate(today);
   updateText("due-count", plan.reviews.length + plan.retries.length);
   updateText("active-count", `復習中 ${stats.totals.ACTIVE} 問`);
   updateText("new-count", plan.fresh.length);
-  updateText("new-limit", `1日最大 ${NEW_LIMIT} 問`);
+  updateText("new-limit", `通常は1日 ${NEW_LIMIT} 問まで`);
   updateText("mastered-count", stats.totals.MASTERED);
   updateText("known-count", `初回で習得 ${stats.totals.KNOWN} 問`);
   renderCategories(stats.groups);
+  renderCalendar();
+
+  $("#extra-study").hidden = !extraAvailable;
+  $("#extra-study").classList.toggle("hero-button-quiet", Boolean(plan.next));
+  $("#start-study").classList.toggle("hero-button-quiet", extraAvailable && !plan.next);
+  updateText("extra-label", extra.next ? "追加学習を再開" : "追加で学習する");
 
   const title = $("#hero-title");
   if (remaining) {
@@ -154,7 +209,7 @@ function renderDashboard(plan) {
       : "一問ずつ、声に出してみましょう。");
     updateText("start-label", plan.attempts.length ? "学習を再開" : "本日の学習を開始");
   } else {
-    title.textContent = plan.attempts.length ? "今日の学習は完了" : "今日の出題はありません";
+    title.textContent = plan.attempts.length ? "今日の学習は完了" : "通常の出題はありません";
     updateText("hero-detail", nextStudyText(stats));
     updateText("start-label", plan.attempts.length ? "本日の結果を見る" : "カードを確認");
   }
@@ -181,10 +236,10 @@ function renderPractice(plan) {
   shownEntry = plan.next;
   shownCard = card;
   const typeLabels = { new: "新規", review: "復習", retry: "再挑戦" };
-  $("#practice-tags").replaceChildren(
-    element("span", "tag", card.category),
-    element("span", type === "new" ? "tag tag-new" : "tag tag-active", typeLabels[type]),
-  );
+  const tags = [element("span", "tag", card.category)];
+  if (typeLabels[type]) tags.push(element("span", type === "new" ? "tag tag-new" : "tag tag-active", typeLabels[type]));
+  if (plan.round) tags.push(element("span", "tag tag-known", "追加学習"));
+  $("#practice-tags").replaceChildren(...tags);
   updateText("practice-count", `${plan.attempts.length + 1} / ${plan.total}`);
   const progress = $("#practice-progress");
   progress.max = plan.total;
@@ -201,18 +256,23 @@ function renderPractice(plan) {
 }
 
 function renderResult(plan) {
+  updateText("result-title", plan.round ? "追加学習は完了" : "本日の学習は完了");
   const { attempts } = plan;
   const pass = attempts.filter(event => event.outcome === "pass").length;
   const retry = attempts.filter(event => event.type === "retry").length;
   updateText("result-reviewed", new Set(attempts.map(event => event.cardId)).size);
   updateText("result-pass", pass);
   updateText("result-miss", attempts.length - pass);
-  updateText("result-detail", retry ? `今日の自己評価には、再挑戦 ${retry} 回が含まれます。` : "今日の自己評価を保存しました。");
+  updateText("result-detail", retry ? `再挑戦 ${retry} 回を含む学習結果です。` : "学習カレンダーに記録しました。");
   updateText("result-next", nextStudyText(summarizeCards()));
+  const extra = getExtraPlan(state, today);
+  $("#result-extra-study").hidden = !state.cards.length || (!extra.next && Boolean(getStudyPlan(state, today).next));
+  updateText("result-extra-label", extra.next ? "追加学習を再開" : "追加で学習する");
 }
 
 function showStudyMode(mode, focus = false, plan = getStudyPlan(state, today)) {
   studyMode = mode;
+  studyRound = mode === "dashboard" ? null : plan.round ?? null;
   document.body.dataset.studyMode = mode;
   for (const section of ["dashboard", "practice", "result"]) $(`#${section}`).hidden = section !== mode;
   if (mode === "practice") renderPractice(plan);
@@ -227,33 +287,41 @@ function sameCard(left, right) {
 
 function setStudyBusy(busy) {
   studyBusy = busy;
-  for (const id of ["start-study", "grade-pass", "grade-miss"]) $(`#${id}`).disabled = busy;
+  for (const id of ["start-study", "extra-study", "result-extra-study", "grade-pass", "grade-miss"]) {
+    $(`#${id}`).disabled = busy;
+  }
 }
 
-async function advanceStudy(outcome) {
-  if (studyBusy || (outcome && !answerVisible) || refreshDate()) return;
+async function advanceStudy(outcome = null, startExtra = false) {
+  if (studyBusy || (outcome && (studyMode !== "practice" || !answerVisible)) || refreshDate()) return;
   const previousMode = studyMode;
   const expectedEntry = shownEntry;
   const expectedCard = shownCard;
+  const round = outcome ? studyRound : null;
   const date = today;
   let recorded = !outcome;
   setStudyBusy(true);
   try {
     await persist(previous => {
+      if (startExtra) return startExtraRound(previous, date);
       let updated = previous;
       if (outcome && sameCard(expectedCard, previous.cards.find(card => card.id === expectedEntry.cardId))) {
-        updated = recordAnswer(previous, expectedEntry, outcome, date);
+        updated = recordAnswer(previous, expectedEntry, outcome, date, round);
         recorded = updated !== previous;
       }
-      return reserveNextNew(updated, date);
+      return round === null ? reserveNextNew(updated, date) : updated;
     });
     if (refreshDate()) return;
     if (activeView !== "study" || previousMode !== studyMode) {
       renderView();
       return;
     }
-    const plan = getStudyPlan(state, today);
-    showStudyMode(plan.next ? "practice" : plan.attempts.length ? "result" : "dashboard", true, plan);
+    const plan = startExtra || round !== null ? getExtraPlan(state, today) : getStudyPlan(state, today);
+    if (!plan.total || (startExtra && !plan.next) || (round !== null && plan.round !== round)) {
+      showStudyMode("dashboard", true);
+    } else {
+      showStudyMode(plan.next ? "practice" : "result", true, plan);
+    }
     if (!recorded) toast("カードまたは学習状況が更新されたため、出題を更新しました。");
   } catch (error) {
     toast(errorMessage(error), true);
@@ -265,6 +333,7 @@ async function advanceStudy(outcome) {
 function refreshDate() {
   const date = localDate();
   if (date === today) return false;
+  if (calendarDay === today) calendarDay = date;
   today = date;
   studyMode = "dashboard";
   if (state) {
@@ -354,11 +423,14 @@ function renderView(focus = false) {
     else link.removeAttribute("aria-current");
   }
   if (activeView === "study") {
-    const plan = getStudyPlan(state, today);
-    if ((studyMode === "practice" && !plan.next) || (studyMode === "result" && plan.next)) {
-      studyMode = "dashboard";
+    const inExtra = studyMode !== "dashboard" && studyRound !== null;
+    const plan = inExtra ? getExtraPlan(state, today) : getStudyPlan(state, today);
+    if ((inExtra && plan.round !== studyRound) ||
+        (studyMode === "practice" && !plan.next) || (studyMode === "result" && plan.next)) {
+      showStudyMode("dashboard", focus);
+    } else {
+      showStudyMode(studyMode, focus, plan);
     }
-    showStudyMode(studyMode, focus, plan);
   }
   if (activeView === "cards") renderCards();
   if (focus && activeView !== "study") focusSection(`#${activeView}-view h1`);
@@ -550,82 +622,125 @@ async function initialize() {
       state = await updateStoredState(previous => previous ?? createState(seed, localDate()));
     }
     today = localDate();
+    calendarDay = today;
     readRoute();
   } catch (error) {
     showBootError(error);
   }
 }
 
-$(".skip-link").addEventListener("click", event => {
-  event.preventDefault();
-  $("#main").focus();
-});
-window.addEventListener("hashchange", () => readRoute(true));
-window.addEventListener("storage", event => {
-  if (event.key !== STORAGE_KEY && event.key !== null) return;
-  try {
-    state = readStoredState();
-    if (!state) throw new Error("この端末の保存データが見つかりません。");
-    if (!studyBusy && activeView === "study" && studyMode === "practice") {
-      studyMode = "dashboard";
-      toast("学習データが更新されました。学習を再開してください。");
-    }
-    renderView();
-  } catch (error) {
-    showBootError(error);
-  }
-});
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshDate(); });
-window.setInterval(refreshDate, 30000);
-
-$("#start-study").addEventListener("click", () => {
-  if (refreshDate()) return;
-  const plan = getStudyPlan(state, today);
-  if (plan.next) advanceStudy();
-  else if (plan.attempts.length) showStudyMode("result", true, plan);
-  else window.location.hash = "cards";
-});
-for (const id of ["pause-study", "finish-study"]) {
-  $(`#${id}`).addEventListener("click", () => {
-    if (!refreshDate()) showStudyMode("dashboard", true);
+function bindApp() {
+  $(".skip-link").addEventListener("click", event => {
+    event.preventDefault();
+    $("#main").focus();
   });
-}
-$("#reveal-answer").addEventListener("click", () => {
-  if (refreshDate()) return;
-  displayAnswer(true);
-  $("#model-answer").focus({ preventScroll: true });
-});
-$("#grade-miss").addEventListener("click", () => advanceStudy("miss"));
-$("#grade-pass").addEventListener("click", () => advanceStudy("pass"));
+  window.addEventListener("hashchange", () => readRoute(true));
+  window.addEventListener("storage", event => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    try {
+      state = readStoredState();
+      if (!state) throw new Error("この端末の保存データが見つかりません。");
+      if (!studyBusy && activeView === "study" && studyMode === "practice") {
+        studyMode = "dashboard";
+        toast("学習データが更新されました。学習を再開してください。");
+      }
+      renderView();
+    } catch (error) {
+      showBootError(error);
+    }
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshDate(); });
+  window.setInterval(refreshDate, 30000);
 
-$("#search").addEventListener("input", resetFilters);
-$("#category-filter").addEventListener("change", resetFilters);
-$("#status-filter").addEventListener("change", resetFilters);
-$("#show-more").addEventListener("click", () => {
-  listLimit += PAGE_SIZE;
-  renderCardList();
-});
-$("#card-list").addEventListener("click", useCardAction);
-$("#add-card").addEventListener("click", () => openEditor());
-$("#editor-form").addEventListener("submit", submitEditor);
-$("#delete-card").addEventListener("click", deleteEditorCard);
-for (const id of ["close-editor", "cancel-editor"]) $(`#${id}`).addEventListener("click", () => $("#editor").close());
-
-$("#csv-file").addEventListener("change", readCsvFile);
-$("#csv-form").addEventListener("submit", importCsv);
-$("#export-backup").addEventListener("click", () => {
-  try {
-    downloadBackup(readStoredState() ?? state, localDate());
-    feedback("backup-feedback", "バックアップを書き出しました。");
-  } catch (error) {
-    feedback("backup-feedback", errorMessage(error), true);
+  $("#start-study").addEventListener("click", () => {
+    if (refreshDate()) return;
+    const plan = getStudyPlan(state, today);
+    if (plan.next) advanceStudy();
+    else if (plan.attempts.length) showStudyMode("result", true, plan);
+    else window.location.hash = "cards";
+  });
+  for (const id of ["extra-study", "result-extra-study"]) {
+    $(`#${id}`).addEventListener("click", () => advanceStudy(null, true));
   }
-});
-$("#restore-file").addEventListener("change", restoreBackup);
-$("#boot-restore").addEventListener("click", () => $("#restore-file").click());
-$("#reload-app").addEventListener("click", () => window.location.reload());
+  $("#jump-calendar").addEventListener("click", () => {
+    calendarDay = today;
+    renderCalendar();
+    $("#calendar-heading").focus({ preventScroll: true });
+    $("#study-calendar").scrollIntoView({ block: "start" });
+  });
+  $("#calendar-previous").addEventListener("click", () => stepCalendarMonth(-1));
+  $("#calendar-next").addEventListener("click", () => stepCalendarMonth(1));
+  $("#calendar-days").addEventListener("click", event => {
+    const day = event.target.closest("button[data-date]");
+    if (!day) return;
+    calendarDay = day.dataset.date;
+    renderCalendar(true);
+  });
+  $("#calendar-days").addEventListener("keydown", event => {
+    const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    const offset = offsets[event.key];
+    if (!offset) return;
+    event.preventDefault();
+    calendarDay = addDays(calendarDay, offset);
+    renderCalendar(true);
+  });
+  for (const id of ["pause-study", "finish-study"]) {
+    $(`#${id}`).addEventListener("click", () => {
+      if (!refreshDate()) showStudyMode("dashboard", true);
+    });
+  }
+  $("#reveal-answer").addEventListener("click", () => {
+    if (refreshDate()) return;
+    displayAnswer(true);
+    $("#model-answer").focus({ preventScroll: true });
+  });
+  $("#grade-miss").addEventListener("click", () => advanceStudy("miss"));
+  $("#grade-pass").addEventListener("click", () => advanceStudy("pass"));
 
-initialize();
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(error => console.warn("Service Worker registration failed.", error));
+  $("#search").addEventListener("input", resetFilters);
+  $("#category-filter").addEventListener("change", resetFilters);
+  $("#status-filter").addEventListener("change", resetFilters);
+  $("#show-more").addEventListener("click", () => {
+    listLimit += PAGE_SIZE;
+    renderCardList();
+  });
+  $("#card-list").addEventListener("click", useCardAction);
+  $("#add-card").addEventListener("click", () => openEditor());
+  $("#editor-form").addEventListener("submit", submitEditor);
+  $("#delete-card").addEventListener("click", deleteEditorCard);
+  for (const id of ["close-editor", "cancel-editor"]) $(`#${id}`).addEventListener("click", () => $("#editor").close());
+
+  $("#csv-file").addEventListener("change", readCsvFile);
+  $("#csv-form").addEventListener("submit", importCsv);
+  $("#export-backup").addEventListener("click", () => {
+    try {
+      downloadBackup(readStoredState() ?? state, localDate());
+      feedback("backup-feedback", "バックアップを書き出しました。");
+    } catch (error) {
+      feedback("backup-feedback", errorMessage(error), true);
+    }
+  });
+  $("#restore-file").addEventListener("change", restoreBackup);
+  $("#boot-restore").addEventListener("click", () => $("#restore-file").click());
+  $("#reload-app").addEventListener("click", () => window.location.reload());
+
+  initialize();
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(error => console.warn("Service Worker registration failed.", error));
+  }
+}
+
+if ($("#study-calendar")) {
+  bindApp();
+} else {
+  // 更新中に旧版のHTMLが先に表示された場合は、現在の画面を読み直す。
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("app-refresh")) {
+    showBootError(new Error("新しい画面を読み込めませんでした。もう一度読み込んでください。"));
+    $("#boot-restore").hidden = true;
+    $("#reload-app").addEventListener("click", () => window.location.reload());
+  } else {
+    url.searchParams.set("app-refresh", "1");
+    window.location.replace(url.href);
+  }
 }

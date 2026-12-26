@@ -53,7 +53,7 @@
             <h1 tabindex="-1">今日の学習</h1>
             <p>日本語を見て、英語で声に出そう。</p>
           </div>
-          <div class="date-chip"><span class="icon icon-calendar" aria-hidden="true"></span><time id="today-date"></time></div>
+          <button class="date-chip" id="jump-calendar" type="button" title="学習カレンダーを表示" aria-label="学習カレンダーで今日を表示"><span class="icon icon-calendar" aria-hidden="true"></span><time id="today-date"></time></button>
         </header>
 
         <section class="hero" aria-labelledby="hero-title">
@@ -61,7 +61,10 @@
             <p class="hero-kicker"><span class="icon icon-clock" aria-hidden="true"></span><span id="hero-kicker">約1〜3分のスピーキング</span></p>
             <h2 id="hero-title"></h2>
             <p class="hero-detail" id="hero-detail"></p>
-            <button class="button hero-button" id="start-study" type="button"><span id="start-label">本日の学習を開始</span><span class="icon icon-arrow-right" aria-hidden="true"></span></button>
+            <div class="hero-actions">
+              <button class="button hero-button" id="extra-study" type="button" hidden><span id="extra-label">追加で学習する</span><span class="icon icon-arrow-right" aria-hidden="true"></span></button>
+              <button class="button hero-button" id="start-study" type="button"><span id="start-label">本日の学習を開始</span><span class="icon icon-arrow-right" aria-hidden="true"></span></button>
+            </div>
           </div>
           <div class="hero-art" aria-hidden="true"><img src="./assets/flashcards.webp" alt="" fetchpriority="high" width="640" height="640"></div>
         </section>
@@ -84,13 +87,40 @@
           </article>
         </section>
 
-        <section class="categories" aria-labelledby="categories-heading">
-          <div class="section-heading">
-            <h2 id="categories-heading">分野別の学習状況</h2>
-            <p>習得済み / 全カード</p>
-          </div>
-          <div class="surface category-grid" id="category-list"></div>
-        </section>
+        <div class="study-insights">
+          <section id="study-calendar" aria-labelledby="calendar-heading">
+            <div class="section-heading">
+              <h2 id="calendar-heading" tabindex="-1">学習カレンダー</h2>
+              <p id="calendar-month-count"></p>
+            </div>
+            <div class="surface calendar">
+              <div class="calendar-top">
+                <button class="icon-button" id="calendar-previous" type="button" aria-label="前の月"><span class="icon icon-arrow-left" aria-hidden="true"></span></button>
+                <h3 id="calendar-month" aria-live="polite"></h3>
+                <button class="icon-button" id="calendar-next" type="button" aria-label="次の月"><span class="icon icon-arrow-right" aria-hidden="true"></span></button>
+              </div>
+              <table class="calendar-table" aria-labelledby="calendar-month">
+                <thead>
+                  <tr>
+                    <th scope="col">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th><th scope="col">木</th><th scope="col">金</th><th scope="col">土</th>
+                  </tr>
+                </thead>
+                <tbody id="calendar-days"></tbody>
+              </table>
+              <div class="calendar-detail" aria-live="polite">
+                <time id="calendar-date"></time>
+                <p id="calendar-summary"></p>
+              </div>
+            </div>
+          </section>
+          <section class="categories" aria-labelledby="categories-heading">
+            <div class="section-heading">
+              <h2 id="categories-heading">分野別の学習状況</h2>
+              <p>習得済み / 全カード</p>
+            </div>
+            <div class="surface category-grid" id="category-list"></div>
+          </section>
+        </div>
       </div>
 
       <div class="practice" id="practice" hidden>
@@ -136,7 +166,10 @@
           <div><dt>まだ</dt><dd id="result-miss"></dd></div>
         </dl>
         <p class="result-next" id="result-next"></p>
-        <button class="button primary" id="finish-study" type="button">学習トップに戻る</button>
+        <div class="result-actions">
+          <button class="button primary" id="result-extra-study" type="button"><span id="result-extra-label">追加で学習する</span><span class="icon icon-arrow-right" aria-hidden="true"></span></button>
+          <button class="button secondary" id="finish-study" type="button">学習トップに戻る</button>
+        </div>
       </div>
     </section>
 

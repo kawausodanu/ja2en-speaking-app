@@ -1,5 +1,5 @@
 export const STORAGE_KEY = "ja2en-speaking-app:v1";
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 
 export const CARD_FIELDS = [
   "id", "category", "source", "source_date", "ja", "en", "alternative", "chunk", "note",
@@ -84,6 +84,7 @@ export function createState(cards, today) {
     progress: Object.fromEntries(cards.map(card => [card.id, createProgress(card, today)])),
     history: [],
     dailyNew: { date: null, ids: [] },
+    extraRound: null,
   };
 }
 
@@ -102,11 +103,20 @@ function validateProgress(progress, cardId) {
   return { cardId, status, successStreak, failureCount, lastReviewedDate, nextReviewDate };
 }
 
+function validIds(ids) {
+  return Array.isArray(ids) && ids.every(id => typeof id === "string" && id) &&
+    new Set(ids).size === ids.length;
+}
+
+function validRound(round) {
+  return Number.isSafeInteger(round) && round > 0;
+}
+
 export function validateState(input) {
-  if (input?.version !== STATE_VERSION || !Array.isArray(input.cards) ||
+  if (![1, STATE_VERSION].includes(input?.version) || !Array.isArray(input.cards) ||
       !input.progress || typeof input.progress !== "object" || Array.isArray(input.progress) ||
       !Array.isArray(input.history)) {
-    throw new Error("Instant English v1 のバックアップ形式を使用してください。");
+    throw new Error("Instant English のバックアップファイルを使用してください。");
   }
 
   const cards = input.cards.map(normalizeCard);
@@ -117,20 +127,36 @@ export function validateState(input) {
   const progress = Object.fromEntries(cards.map(({ id }) => [id, validateProgress(input.progress[id], id)]));
   const history = input.history.map(event => {
     if (!event || !ids.has(event.cardId) || !isDate(event.date) ||
-        !["new", "review", "retry"].includes(event.type) || !["pass", "miss"].includes(event.outcome)) {
+        !["pass", "miss"].includes(event.outcome)) {
       throw new Error("バックアップ内の学習履歴が正しくありません。");
     }
-    const { cardId, date, type, outcome } = event;
-    return { cardId, date, type, outcome };
+    const { cardId, date, type, outcome, round } = event;
+    if (round === undefined && ["new", "review", "retry"].includes(type)) {
+      return { cardId, date, type, outcome };
+    }
+    if (input.version === STATE_VERSION && validRound(round) && ["new", "practice", "retry"].includes(type)) {
+      return { cardId, date, type, outcome, round };
+    }
+    throw new Error("バックアップ内の学習履歴が正しくありません。");
   });
 
   const daily = input.dailyNew;
   if (!daily || (daily.date !== null && !isDate(daily.date)) ||
-      !Array.isArray(daily.ids) || daily.ids.some(id => typeof id !== "string" || !id) ||
-      new Set(daily.ids).size !== daily.ids.length || (daily.date === null && daily.ids.length)) {
+      !validIds(daily.ids) || (daily.date === null && daily.ids.length)) {
     throw new Error("バックアップ内の新規出題の記録が正しくありません。");
   }
-  return { version: STATE_VERSION, cards, progress, history, dailyNew: { date: daily.date, ids: daily.ids } };
+  const extra = input.version === STATE_VERSION ? input.extraRound : null;
+  if (extra !== null && (!isDate(extra?.date) || !validRound(extra.number) || !validIds(extra.ids) || !extra.ids.length)) {
+    throw new Error("バックアップ内の追加学習の記録が正しくありません。");
+  }
+  return {
+    version: STATE_VERSION,
+    cards,
+    progress,
+    history,
+    dailyNew: { date: daily.date, ids: daily.ids },
+    extraRound: extra && { date: extra.date, number: extra.number, ids: extra.ids },
+  };
 }
 
 export function readStoredState() {
