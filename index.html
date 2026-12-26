@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f7f3">
+  <meta name="description" content="北米の仕事と暮らしで使う英語を、声に出して練習する瞬間英作文アプリ。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Instant English">
+  <title>Instant English | 瞬間英作文</title>
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">メインコンテンツへ</a>
+  <aside class="sidebar">
+    <a class="brand" href="#study">
+      <img src="./icons/icon-192.png" width="42" height="42" alt="">
+      <span><strong lang="en">Instant English</strong><small>瞬間英作文</small></span>
+    </a>
+    <nav class="main-nav" aria-label="メインナビゲーション">
+      <a href="#study" data-view="study" aria-current="page"><span class="icon icon-study" aria-hidden="true"></span>学習</a>
+      <a href="#cards" data-view="cards"><span class="icon icon-cards" aria-hidden="true"></span>カード</a>
+      <a href="#settings" data-view="settings"><span class="icon icon-settings" aria-hidden="true"></span>設定</a>
+    </nav>
+    <div class="device-status" id="device-status" hidden><span class="status-dot" aria-hidden="true"></span>この端末に保存</div>
+  </aside>
+
+  <div class="mobile-top">
+    <a class="brand" href="#study">
+      <img src="./icons/icon-192.png" width="36" height="36" alt="">
+      <strong lang="en">Instant English</strong>
+    </a>
+  </div>
+
+  <main class="main" id="main" tabindex="-1">
+    <section class="surface boot" id="boot" aria-labelledby="boot-title">
+      <h1 id="boot-title">読み込み中</h1>
+      <p id="boot-detail" role="status">学習データを準備しています。</p>
+      <button class="button secondary" id="reload-app" type="button" hidden>もう一度読み込む</button>
+      <button class="button text-button" id="boot-restore" type="button" hidden>バックアップを復元</button>
+      <noscript>学習を始めるにはブラウザでJavaScriptを有効にしてください。</noscript>
+    </section>
+
+    <section id="study-view" hidden>
+      <div id="dashboard">
+        <header class="page-heading">
+          <div>
+            <h1 tabindex="-1">今日の学習</h1>
+            <p>日本語を見て、英語で声に出そう。</p>
+          </div>
+          <div class="date-chip"><span class="icon icon-calendar" aria-hidden="true"></span><time id="today-date"></time></div>
+        </header>
+
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <p class="hero-kicker"><span class="icon icon-clock" aria-hidden="true"></span><span id="hero-kicker">約1〜3分のスピーキング</span></p>
+            <h2 id="hero-title"></h2>
+            <p class="hero-detail" id="hero-detail"></p>
+            <button class="button hero-button" id="start-study" type="button"><span id="start-label">本日の学習を開始</span><span class="icon icon-arrow-right" aria-hidden="true"></span></button>
+          </div>
+          <div class="hero-art" aria-hidden="true"><img src="./assets/flashcards.webp" alt="" fetchpriority="high" width="640" height="640"></div>
+        </section>
+
+        <section class="metrics" aria-label="学習状況">
+          <article class="surface metric">
+            <div class="metric-top"><span class="metric-icon tone-mint"><span class="icon icon-refresh" aria-hidden="true"></span></span><h2>本日の復習</h2></div>
+            <p class="metric-number"><strong id="due-count">0</strong><span>問</span></p>
+            <p class="metric-detail" id="active-count"></p>
+          </article>
+          <article class="surface metric">
+            <div class="metric-top"><span class="metric-icon tone-amber"><span class="icon icon-sparkle" aria-hidden="true"></span></span><h2>新規問題</h2></div>
+            <p class="metric-number"><strong id="new-count">0</strong><span>問</span></p>
+            <p class="metric-detail" id="new-limit"></p>
+          </article>
+          <article class="surface metric">
+            <div class="metric-top"><span class="metric-icon tone-blue"><span class="icon icon-award" aria-hidden="true"></span></span><h2>卒業済み</h2></div>
+            <p class="metric-number"><strong id="mastered-count">0</strong><span>問</span></p>
+            <p class="metric-detail" id="known-count"></p>
+          </article>
+        </section>
+
+        <section class="categories" aria-labelledby="categories-heading">
+          <div class="section-heading">
+            <h2 id="categories-heading">分野別の学習状況</h2>
+            <p>習得済み / 全カード</p>
+          </div>
+          <div class="surface category-grid" id="category-list"></div>
+        </section>
+      </div>
+
+      <div class="practice" id="practice" hidden>
+        <div class="practice-top">
+          <button class="button text-button back-button" id="pause-study" type="button"><span class="icon icon-arrow-left" aria-hidden="true"></span>学習トップ</button>
+          <p class="practice-count" id="practice-count"></p>
+        </div>
+        <progress class="practice-progress" id="practice-progress" aria-label="今日の学習の進捗" value="0" max="1"></progress>
+        <article class="surface flashcard" aria-labelledby="prompt">
+          <div class="card-tags" id="practice-tags"></div>
+          <p class="prompt-label">日本語の問題</p>
+          <h1 id="prompt" tabindex="-1"></h1>
+          <div class="reveal-area" id="reveal-area">
+            <p>英語で声に出してから、答えを確認しましょう。</p>
+            <button class="button primary" id="reveal-answer" type="button" aria-controls="answer"><span class="icon icon-eye" aria-hidden="true"></span>答えを見る</button>
+          </div>
+          <div class="answer" id="answer" hidden>
+            <h2 class="answer-label">模範解答</h2>
+            <p class="model-answer" id="model-answer" lang="en" tabindex="-1"></p>
+            <div class="answer-alternative" id="alternative-block"><span>別解</span><p id="alternative" lang="en"></p></div>
+            <div class="answer-reference" id="reference-block">
+              <p class="answer-chunk" id="chunk-block"><span>重要表現</span><strong id="chunk" lang="en"></strong></p>
+              <p class="answer-note" id="note"></p>
+            </div>
+          </div>
+        </article>
+        <div class="grade" id="grade" hidden>
+          <p>意味が同じで自然な英語なら「出た」。</p>
+          <div class="grade-actions">
+            <button class="button secondary" id="grade-miss" type="button"><span class="icon icon-refresh" aria-hidden="true"></span>まだ</button>
+            <button class="button primary" id="grade-pass" type="button"><span class="icon icon-check" aria-hidden="true"></span>出た</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="surface result" id="result" hidden>
+        <span class="result-icon"><span class="icon icon-check" aria-hidden="true"></span></span>
+        <h1 id="result-title" tabindex="-1">本日の学習は完了</h1>
+        <p id="result-detail"></p>
+        <dl class="result-metrics">
+          <div><dt>練習したカード</dt><dd id="result-reviewed"></dd></div>
+          <div><dt>出た</dt><dd id="result-pass"></dd></div>
+          <div><dt>まだ</dt><dd id="result-miss"></dd></div>
+        </dl>
+        <p class="result-next" id="result-next"></p>
+        <button class="button primary" id="finish-study" type="button">学習トップに戻る</button>
+      </div>
+    </section>
+
+    <section id="cards-view" hidden>
+      <header class="page-heading">
+        <div><h1 tabindex="-1">カード</h1><p>表現を探す、追加する、復習に戻す。</p></div>
+        <button class="button primary" id="add-card" type="button"><span class="icon icon-plus" aria-hidden="true"></span>カードを追加</button>
+      </header>
+      <div class="surface card-list-panel">
+        <div class="filters">
+          <label class="search-box">
+            <span class="icon icon-search" aria-hidden="true"></span><span class="visually-hidden">カードを検索</span>
+            <input id="search" type="search" placeholder="日本語、英語、重要表現を検索" autocomplete="off">
+          </label>
+          <div class="filter-selects">
+            <label><span class="visually-hidden">カテゴリで絞り込む</span><select id="category-filter"></select></label>
+            <label><span class="visually-hidden">学習状態で絞り込む</span><select id="status-filter"></select></label>
+          </div>
+        </div>
+        <p class="list-count" id="list-count" role="status"></p>
+        <ul class="card-list" id="card-list"></ul>
+        <div class="empty-list" id="empty-list" hidden><h2 id="empty-list-title"></h2><p id="empty-list-detail"></p></div>
+        <button class="button secondary more-button" id="show-more" type="button" hidden>さらに表示</button>
+      </div>
+    </section>
+
+    <section id="settings-view" hidden>
+      <header class="page-heading">
+        <div><h1 tabindex="-1">設定</h1><p>カードの取り込みと学習データのバックアップ。</p></div>
+      </header>
+      <div class="settings-grid">
+        <section class="surface settings-panel" aria-labelledby="csv-heading">
+          <div class="settings-heading">
+            <span class="metric-icon tone-mint"><span class="icon icon-upload" aria-hidden="true"></span></span>
+            <div><h2 id="csv-heading">CSVインポート</h2><p>CSVファイルを選ぶか、テキストを貼り付けてください。</p></div>
+          </div>
+          <form id="csv-form">
+            <label class="button secondary file-button"><span class="icon icon-file" aria-hidden="true"></span>CSVファイルを選択<input id="csv-file" type="file" accept=".csv,text/csv,text/plain"></label>
+            <label class="field" for="csv-text">CSVテキスト</label>
+            <textarea id="csv-text" rows="5" spellcheck="false" placeholder="id,category,source,source_date,ja,en,alternative,chunk,note"></textarea>
+            <p class="field-hint">必須列は <code>id</code>、<code>category</code>、<code>ja</code>、<code>en</code> です。</p>
+            <label class="checkbox"><input id="csv-update" type="checkbox"><span>同じIDのカード内容を更新する（学習履歴は保持）</span></label>
+            <button class="button primary" id="import-csv" type="submit">インポート</button>
+            <p class="feedback" id="csv-feedback" role="status" hidden></p>
+          </form>
+        </section>
+        <section class="surface settings-panel" aria-labelledby="backup-heading">
+          <div class="settings-heading">
+            <span class="metric-icon tone-blue"><span class="icon icon-download" aria-hidden="true"></span></span>
+            <div><h2 id="backup-heading">JSONバックアップ</h2><p>カードと学習履歴をまとめて保存できます。</p></div>
+          </div>
+          <button class="button secondary" id="export-backup" type="button"><span class="icon icon-download" aria-hidden="true"></span>バックアップを書き出す</button>
+          <div class="restore-area">
+            <h3>バックアップを復元</h3>
+            <p>この端末のカードと学習履歴を、選択したバックアップに置き換えます。</p>
+            <label class="button secondary file-button"><span class="icon icon-file" aria-hidden="true"></span>JSONファイルを選択<input id="restore-file" type="file" accept=".json,application/json"></label>
+          </div>
+          <p class="feedback" id="backup-feedback" role="status" hidden></p>
+        </section>
+        <section class="surface settings-panel install-panel" aria-labelledby="install-heading">
+          <div class="settings-heading">
+            <span class="metric-icon tone-amber"><span class="icon icon-phone" aria-hidden="true"></span></span>
+            <div><h2 id="install-heading">iPhoneのホーム画面に追加</h2><p>Safariの共有メニューで「ホーム画面に追加」を選ぶと、初回の読み込み後はオフラインでも使えます。</p></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="editor" id="editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <div class="editor-heading">
+        <h2 id="editor-title"></h2>
+        <button class="icon-button" id="close-editor" aria-label="閉じる" type="button"><span class="icon icon-close" aria-hidden="true"></span></button>
+      </div>
+      <div class="editor-fields">
+        <label class="field" for="edit-ja">日本語 <span>必須</span></label>
+        <textarea id="edit-ja" name="ja" rows="2" required></textarea>
+        <label class="field" for="edit-en">模範解答 <span>必須</span></label>
+        <textarea id="edit-en" name="en" rows="2" lang="en" required></textarea>
+        <label class="field" for="edit-category">カテゴリ <span>必須</span></label>
+        <select id="edit-category" name="category" required></select>
+        <label class="field" for="edit-alternative">別解</label>
+        <textarea id="edit-alternative" name="alternative" rows="2" lang="en"></textarea>
+        <label class="field" for="edit-chunk">重要表現</label>
+        <input id="edit-chunk" name="chunk" type="text" lang="en">
+        <label class="field" for="edit-note">解説</label>
+        <textarea id="edit-note" name="note" rows="2"></textarea>
+        <details class="editor-source" id="editor-source">
+          <summary>出典・カードID</summary>
+          <div class="editor-source-fields">
+            <label class="field" for="edit-source">出典</label>
+            <select id="edit-source" name="source"></select>
+            <label class="field" for="edit-source-date">学習日</label>
+            <input id="edit-source-date" name="source_date" type="date">
+            <p class="field-hint" id="editor-id"></p>
+          </div>
+        </details>
+        <p class="feedback" id="editor-feedback" role="status" hidden></p>
+      </div>
+      <div class="editor-actions">
+        <button class="button danger" id="delete-card" type="button" hidden>削除</button>
+        <button class="button secondary" id="cancel-editor" type="button">キャンセル</button>
+        <button class="button primary" id="save-card" type="submit">保存する</button>
+      </div>
+    </form>
+  </dialog>
+  <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+</body>
+</html>
