@@ -44,13 +44,15 @@ strong { font-weight: 700; }
 
 .icon {
   --icon-size: 22px;
+  --icon-sheet: url("../icons/ui.png");
+  --icon-count: 25;
   display: inline-block;
   flex: 0 0 var(--icon-size);
   width: var(--icon-size);
   height: var(--icon-size);
   background-color: currentColor;
-  -webkit-mask: url("../icons/ui.png") calc(-1 * var(--icon-index) * var(--icon-size)) 0 / calc(25 * var(--icon-size)) var(--icon-size) no-repeat;
-  mask: url("../icons/ui.png") calc(-1 * var(--icon-index) * var(--icon-size)) 0 / calc(25 * var(--icon-size)) var(--icon-size) no-repeat;
+  -webkit-mask: var(--icon-sheet) calc(-1 * var(--icon-index) * var(--icon-size)) 0 / calc(var(--icon-count) * var(--icon-size)) var(--icon-size) no-repeat;
+  mask: var(--icon-sheet) calc(-1 * var(--icon-index) * var(--icon-size)) 0 / calc(var(--icon-count) * var(--icon-size)) var(--icon-size) no-repeat;
 }
 .icon-study { --icon-index: 0; }
 .icon-cards { --icon-index: 1; }
@@ -79,6 +81,7 @@ strong { font-weight: 700; }
 .icon-download, .icon-upload { --icon-index: 24; }
 .icon-upload { transform: rotate(180deg); }
 .icon-arrow-left { --icon-index: 5; transform: rotate(180deg); }
+.icon-speaker { --icon-sheet: url("../icons/speech.png"); --icon-count: 2; --icon-index: 0; }
 
 .sidebar {
   position: fixed;
@@ -254,12 +257,14 @@ progress::-moz-progress-bar { background: #558768; border-radius: 6px; }
 .reveal-area { display: grid; justify-items: start; gap: 11px; margin-top: 25px; color: var(--muted); font-size: 13px; }
 .reveal-area .button { min-height: 48px; padding-inline: 19px; }
 .answer { margin-top: 21px; padding-top: 18px; border-top: 1px solid var(--line); }
+.speech-line { display: flex; align-items: center; justify-content: space-between; gap: 9px; min-width: 0; }
 .model-answer { color: var(--pine); font-size: clamp(23px, 3vw, 34px); font-weight: 700; line-height: 1.25; letter-spacing: -.028em; margin-top: 5px; overflow-wrap: anywhere; }
-.answer-alternative { display: flex; align-items: baseline; gap: 9px; margin-top: 11px; }
-.answer-alternative span, .answer-chunk span { color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
-.answer-alternative p, .answer-chunk strong, .answer-note { min-width: 0; overflow-wrap: anywhere; }
+.answer-alternative { margin-top: 11px; }
+.answer-pair { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+.answer-context { color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.answer-pair > [data-speech-text], .answer-note { min-width: 0; overflow-wrap: anywhere; }
 .answer-reference { margin-top: 16px; padding: 11px 13px; border-radius: 10px; background: #f0f6ef; }
-.answer-chunk { display: flex; align-items: baseline; gap: 10px; color: var(--pine); }
+.answer-chunk { color: var(--pine); }
 .answer-note { color: var(--muted); font-size: 13px; }
 .answer-chunk:not([hidden]) + .answer-note { margin-top: 4px; }
 .grade { margin-top: 15px; }
@@ -338,11 +343,19 @@ input::placeholder, textarea::placeholder { color: #62766d; opacity: 1; }
 .editor-heading { top: 0; justify-content: space-between; border-bottom: 1px solid var(--line); }
 .editor-heading h2 { font-size: 19px; }
 .editor-fields { padding: 0 16px 12px; }
-.editor-fields > input, .editor-fields > select, .editor-source-fields input, .editor-source-fields select { display: block; width: 100%; }
+.editor-fields > input, .editor-fields > select, .editor-speech-field input, .editor-source-fields input, .editor-source-fields select { display: block; width: 100%; }
+.editor-speech-field { margin-top: 6px; }
+.editor-speech-field .speech-line { margin-bottom: 3px; }
+.editor-speech-field .field { margin: 0; }
 .editor-actions { bottom: 0; justify-content: flex-end; border-top: 1px solid var(--line); }
 .editor-actions .danger { margin-right: auto; }
 .icon-button { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; color: var(--muted); background: transparent; }
 .icon-button:hover { background: var(--mint); color: var(--pine); }
+.speech-button { flex: none; border: 1px solid #d9e7dc; background: #edf5ee; color: var(--pine); }
+.speech-button .icon { --icon-size: 20px; }
+.speech-button[aria-pressed="true"] { border-color: var(--pine); background: var(--pine); color: var(--white); }
+.speech-button[aria-pressed="true"] .icon-speaker { --icon-index: 1; }
+.speech-button:disabled { opacity: .4; cursor: default; }
 .editor-source { margin-top: 12px; }
 .editor-source summary { padding: 5px 0; color: var(--muted); font-size: 13px; }
 .editor-source-fields { padding-left: 10px; }

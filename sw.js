@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "ja2en-speaking-app-shell-";
-const CACHE = `${CACHE_PREFIX}2`;
+const CACHE = `${CACHE_PREFIX}3`;
 const ROOT = self.registration.scope;
 const entry = new URL("index.html", ROOT).href;
 const shell = new Set([
@@ -7,6 +7,7 @@ const shell = new Set([
   "css/style.css",
   "js/app.js",
   "js/calendar.js",
+  "js/speech.js",
   "js/storage.js",
   "js/review.js",
   "js/import-export.js",
@@ -18,6 +19,7 @@ const shell = new Set([
   "icons/maskable-512.png",
   "icons/apple-touch-icon.png",
   "icons/ui.png",
+  "icons/speech.png",
 ].map(path => new URL(path, ROOT).href));
 
 self.addEventListener("install", event => {

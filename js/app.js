@@ -5,6 +5,7 @@ import {
 import { getExtraPlan, getStudyPlan, NEW_LIMIT, recordAnswer, reserveNextNew, returnToReview, startExtraRound } from "./review.js";
 import { downloadBackup, mergeCards, parseBackup, parseCardCsv } from "./import-export.js";
 import { getStudyCalendar, monthStart } from "./calendar.js";
+import { bindReadAloud, stopReadAloud, updateSpeechField } from "./speech.js";
 
 const $ = selector => document.querySelector(selector);
 const views = ["study", "cards", "settings"];
@@ -271,6 +272,7 @@ function renderResult(plan) {
 }
 
 function showStudyMode(mode, focus = false, plan = getStudyPlan(state, today)) {
+  stopReadAloud();
   studyMode = mode;
   studyRound = mode === "dashboard" ? null : plan.round ?? null;
   document.body.dataset.studyMode = mode;
@@ -359,6 +361,7 @@ function renderCardRow(card) {
   const progress = state.progress[card.id];
   const { status, successStreak, nextReviewDate } = progress;
   const row = element("li", "card-row");
+  row.dataset.speechGroup = "";
   const content = element("div", "card-row-content");
   const labels = element("div", "card-tags");
   labels.append(
@@ -367,12 +370,21 @@ function renderCardRow(card) {
   );
   const english = element("p", "card-row-answer", card.en);
   english.lang = "en";
+  english.dataset.speechText = "";
   content.append(labels, element("h2", "", card.ja), english);
   if (nextReviewDate) {
     const dueText = nextReviewDate <= today ? "本日の復習対象" : `次回 ${formatDate(nextReviewDate, shortDateFormat)}`;
     content.append(element("p", "card-row-meta", `${dueText} · 連続成功 ${successStreak} / 3`));
   }
   const actions = element("div", "card-row-actions");
+  const readAloud = element("button", "icon-button speech-button");
+  readAloud.type = "button";
+  readAloud.dataset.readAloud = "";
+  readAloud.title = "英文の読み上げ";
+  readAloud.setAttribute("aria-label", readAloud.title);
+  readAloud.setAttribute("aria-pressed", "false");
+  readAloud.append(icon("speaker"));
+  actions.append(readAloud);
   if (status === "MASTERED" || status === "KNOWN") {
     actions.append(cardAction("復習に戻す", "review", card.id, "text-button"));
   }
@@ -382,6 +394,7 @@ function renderCardRow(card) {
 }
 
 function renderCardList() {
+  stopReadAloud();
   const terms = searchKey($("#search").value).trim().split(/\s+/).filter(Boolean);
   const category = $("#category-filter").value;
   const status = $("#status-filter").value;
@@ -437,6 +450,7 @@ function renderView(focus = false) {
 }
 
 function readRoute(focus = false) {
+  stopReadAloud();
   const route = window.location.hash.slice(1);
   activeView = views.includes(route) ? route : "study";
   studyMode = "dashboard";
@@ -449,6 +463,7 @@ function resetFilters() {
 }
 
 function openEditor(card = null) {
+  stopReadAloud();
   editorOriginal = card;
   const form = $("#editor-form");
   form.reset();
@@ -460,6 +475,7 @@ function openEditor(card = null) {
   if (card) {
     for (const field of ["ja", "en", "alternative", "chunk", "note", "source_date"]) fields[field].value = card[field];
   }
+  form.querySelectorAll("[data-speech-text]").forEach(updateSpeechField);
   $("#editor-source").open = false;
   $("#editor-id").hidden = !card;
   updateText("editor-id", card ? `カードID ${card.id}` : "");
@@ -601,6 +617,7 @@ async function restoreBackup(event) {
 }
 
 function showBootError(error) {
+  stopReadAloud();
   state = null;
   delete document.body.dataset.view;
   for (const view of views) $(`#${view}-view`).hidden = true;
@@ -630,6 +647,14 @@ async function initialize() {
 }
 
 function bindApp() {
+  bindReadAloud((message, button) => {
+    if (button.closest("#editor")) {
+      feedback("editor-feedback", message, true);
+      $("#editor-feedback").scrollIntoView({ block: "nearest" });
+    } else {
+      toast(message, true);
+    }
+  });
   $(".skip-link").addEventListener("click", event => {
     event.preventDefault();
     $("#main").focus();
@@ -706,6 +731,8 @@ function bindApp() {
   });
   $("#card-list").addEventListener("click", useCardAction);
   $("#add-card").addEventListener("click", () => openEditor());
+  $("#editor").addEventListener("close", stopReadAloud);
+  $("#editor-form").addEventListener("input", event => updateSpeechField(event.target));
   $("#editor-form").addEventListener("submit", submitEditor);
   $("#delete-card").addEventListener("click", deleteEditorCard);
   for (const id of ["close-editor", "cancel-editor"]) $(`#${id}`).addEventListener("click", () => $("#editor").close());

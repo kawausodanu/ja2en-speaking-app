@@ -138,11 +138,22 @@
             <button class="button primary" id="reveal-answer" type="button" aria-controls="answer"><span class="icon icon-eye" aria-hidden="true"></span>答えを見る</button>
           </div>
           <div class="answer" id="answer" hidden>
-            <h2 class="answer-label">模範解答</h2>
-            <p class="model-answer" id="model-answer" lang="en" tabindex="-1"></p>
-            <div class="answer-alternative" id="alternative-block"><span>別解</span><p id="alternative" lang="en"></p></div>
+            <div data-speech-group>
+              <div class="speech-line">
+                <h2 class="answer-label">模範解答</h2>
+                <button class="icon-button speech-button" type="button" data-read-aloud aria-pressed="false" aria-label="模範解答の読み上げ" title="模範解答の読み上げ"><span class="icon icon-speaker" aria-hidden="true"></span></button>
+              </div>
+              <p class="model-answer" id="model-answer" lang="en" tabindex="-1" data-speech-text></p>
+            </div>
+            <div class="answer-alternative speech-line" id="alternative-block" data-speech-group>
+              <p class="answer-pair"><span class="answer-context">別解</span><span id="alternative" lang="en" data-speech-text></span></p>
+              <button class="icon-button speech-button" type="button" data-read-aloud aria-pressed="false" aria-label="別解の読み上げ" title="別解の読み上げ"><span class="icon icon-speaker" aria-hidden="true"></span></button>
+            </div>
             <div class="answer-reference" id="reference-block">
-              <p class="answer-chunk" id="chunk-block"><span>重要表現</span><strong id="chunk" lang="en"></strong></p>
+              <div class="answer-chunk speech-line" id="chunk-block" data-speech-group>
+                <p class="answer-pair"><span class="answer-context">重要表現</span><strong id="chunk" lang="en" data-speech-text data-speech-phrases></strong></p>
+                <button class="icon-button speech-button" type="button" data-read-aloud aria-pressed="false" aria-label="重要表現の読み上げ" title="重要表現の読み上げ"><span class="icon icon-speaker" aria-hidden="true"></span></button>
+              </div>
               <p class="answer-note" id="note"></p>
             </div>
           </div>
@@ -248,14 +259,29 @@
       <div class="editor-fields">
         <label class="field" for="edit-ja">日本語 <span>必須</span></label>
         <textarea id="edit-ja" name="ja" rows="2" required></textarea>
-        <label class="field" for="edit-en">模範解答 <span>必須</span></label>
-        <textarea id="edit-en" name="en" rows="2" lang="en" required></textarea>
+        <div class="editor-speech-field" data-speech-group>
+          <div class="speech-line">
+            <label class="field" for="edit-en">模範解答 <span>必須</span></label>
+            <button class="icon-button speech-button" type="button" data-read-aloud aria-pressed="false" aria-label="模範解答の読み上げ" title="模範解答の読み上げ" disabled><span class="icon icon-speaker" aria-hidden="true"></span></button>
+          </div>
+          <textarea id="edit-en" name="en" rows="2" lang="en" data-speech-text required></textarea>
+        </div>
         <label class="field" for="edit-category">カテゴリ <span>必須</span></label>
         <select id="edit-category" name="category" required></select>
-        <label class="field" for="edit-alternative">別解</label>
-        <textarea id="edit-alternative" name="alternative" rows="2" lang="en"></textarea>
-        <label class="field" for="edit-chunk">重要表現</label>
-        <input id="edit-chunk" name="chunk" type="text" lang="en">
+        <div class="editor-speech-field" data-speech-group>
+          <div class="speech-line">
+            <label class="field" for="edit-alternative">別解</label>
+            <button class="icon-button speech-button" type="button" data-read-aloud aria-pressed="false" aria-label="別解の読み上げ" title="別解の読み上げ" disabled><span class="icon icon-speaker" aria-hidden="true"></span></button>
+          </div>
+          <textarea id="edit-alternative" name="alternative" rows="2" lang="en" data-speech-text></textarea>
+        </div>
+        <div class="editor-speech-field" data-speech-group>
+          <div class="speech-line">
+            <label class="field" for="edit-chunk">重要表現</label>
+            <button class="icon-button speech-button" type="button" data-read-aloud aria-pressed="false" aria-label="重要表現の読み上げ" title="重要表現の読み上げ" disabled><span class="icon icon-speaker" aria-hidden="true"></span></button>
+          </div>
+          <input id="edit-chunk" name="chunk" type="text" lang="en" data-speech-text data-speech-phrases>
+        </div>
         <label class="field" for="edit-note">解説</label>
         <textarea id="edit-note" name="note" rows="2"></textarea>
         <details class="editor-source" id="editor-source">
