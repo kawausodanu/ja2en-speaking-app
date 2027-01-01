@@ -256,7 +256,12 @@ progress::-moz-progress-bar { background: #558768; border-radius: 6px; }
 .flashcard h1 { margin-top: 6px; font-size: clamp(25px, 3vw, 36px); line-height: 1.5; letter-spacing: -.028em; overflow-wrap: anywhere; }
 .reveal-area { display: grid; justify-items: start; gap: 11px; margin-top: 25px; color: var(--muted); font-size: 13px; }
 .reveal-area .button { min-height: 48px; padding-inline: 19px; }
+.draft-field { width: 100%; }
+.draft-field .field { margin-top: 0; color: var(--ink); }
+.draft-field textarea { font-size: 16px; line-height: 1.5; }
 .answer { margin-top: 21px; padding-top: 18px; border-top: 1px solid var(--line); }
+.submitted-answer { margin-bottom: 12px; padding: 10px 13px; border-radius: 10px; background: #eef3f5; }
+.submitted-text { margin-top: 4px; font-size: clamp(17px, 2.1vw, 23px); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 .speech-line { display: flex; align-items: center; justify-content: space-between; gap: 9px; min-width: 0; }
 .model-answer { color: var(--pine); font-size: clamp(23px, 3vw, 34px); font-weight: 700; line-height: 1.25; letter-spacing: -.028em; margin-top: 5px; overflow-wrap: anywhere; }
 .answer-alternative { margin-top: 11px; }

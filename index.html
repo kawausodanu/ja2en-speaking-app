@@ -134,10 +134,17 @@
           <p class="prompt-label">日本語の問題</p>
           <h1 id="prompt" tabindex="-1"></h1>
           <div class="reveal-area" id="reveal-area">
-            <p>英語で声に出してから、答えを確認しましょう。</p>
-            <button class="button primary" id="reveal-answer" type="button" aria-controls="answer"><span class="icon icon-eye" aria-hidden="true"></span>答えを見る</button>
+            <div class="draft-field">
+              <label class="field" for="answer-draft">自分の英文 <span>任意</span></label>
+              <textarea id="answer-draft" rows="3" lang="en" placeholder="チャンクごとに改行して下書きできます" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+            </div>
+            <button class="button primary" id="reveal-answer" type="button" aria-controls="answer"><span class="icon icon-eye" aria-hidden="true"></span><span id="reveal-label">答えを見る</span></button>
           </div>
           <div class="answer" id="answer" hidden>
+            <div class="submitted-answer" id="submitted-answer-block" hidden>
+              <h2 class="answer-label">自分の回答</h2>
+              <p id="submitted-answer" class="submitted-text" lang="en" tabindex="-1"></p>
+            </div>
             <div data-speech-group>
               <div class="speech-line">
                 <h2 class="answer-label">模範解答</h2>

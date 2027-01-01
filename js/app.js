@@ -231,6 +231,11 @@ function displayAnswer(open) {
   $("#grade").hidden = !open;
 }
 
+function updateRevealLabel() {
+  const hasDraft = Boolean($("#answer-draft").value.trim());
+  updateText("reveal-label", hasDraft ? "回答を確定して答えを見る" : "答えを見る");
+}
+
 function renderPractice(plan) {
   const { type, cardId } = plan.next;
   const card = state.cards.find(item => item.id === cardId);
@@ -253,6 +258,10 @@ function renderPractice(plan) {
   $("#alternative-block").hidden = !card.alternative;
   $("#chunk-block").hidden = !card.chunk;
   $("#reference-block").hidden = !card.chunk && !card.note;
+  $("#answer-draft").value = "";
+  $("#submitted-answer-block").hidden = true;
+  updateText("submitted-answer", "");
+  updateRevealLabel();
   displayAnswer(false);
 }
 
@@ -714,10 +723,15 @@ function bindApp() {
       if (!refreshDate()) showStudyMode("dashboard", true);
     });
   }
+  $("#answer-draft").addEventListener("input", updateRevealLabel);
   $("#reveal-answer").addEventListener("click", () => {
     if (refreshDate()) return;
+    const draft = $("#answer-draft").value;
+    const hasDraft = Boolean(draft.trim());
+    updateText("submitted-answer", hasDraft ? draft : "");
+    $("#submitted-answer-block").hidden = !hasDraft;
     displayAnswer(true);
-    $("#model-answer").focus({ preventScroll: true });
+    $(hasDraft ? "#submitted-answer" : "#model-answer").focus({ preventScroll: !hasDraft });
   });
   $("#grade-miss").addEventListener("click", () => advanceStudy("miss"));
   $("#grade-pass").addEventListener("click", () => advanceStudy("pass"));
@@ -757,17 +771,18 @@ function bindApp() {
   }
 }
 
-if ($("#study-calendar")) {
+if ($("#answer-draft")) {
   bindApp();
 } else {
   // 更新中に旧版のHTMLが先に表示された場合は、現在の画面を読み直す。
   const url = new URL(window.location.href);
-  if (url.searchParams.has("app-refresh")) {
+  const revision = "4";
+  if (url.searchParams.get("app-refresh") === revision) {
     showBootError(new Error("新しい画面を読み込めませんでした。もう一度読み込んでください。"));
     $("#boot-restore").hidden = true;
     $("#reload-app").addEventListener("click", () => window.location.reload());
   } else {
-    url.searchParams.set("app-refresh", "1");
+    url.searchParams.set("app-refresh", revision);
     window.location.replace(url.href);
   }
 }
