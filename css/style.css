@@ -240,7 +240,7 @@ progress::-moz-progress-bar { background: #558768; border-radius: 6px; }
 .category-row progress { margin-top: 4px; }
 .category-fraction { color: var(--muted); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 39px; text-align: right; }
 
-.practice, .result { max-width: 730px; margin: 0 auto; }
+.result { max-width: 730px; margin: 0 auto; }
 .practice-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
 .back-button { padding-inline: 8px 12px; }
 .practice-count { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -259,9 +259,8 @@ progress::-moz-progress-bar { background: #558768; border-radius: 6px; }
 .draft-field { width: 100%; }
 .draft-field .field { margin-top: 0; color: var(--ink); }
 .draft-field textarea { font-size: 16px; line-height: 1.5; }
+.draft-field textarea[readonly] { background: #eef3f5; resize: none; }
 .answer { margin-top: 21px; padding-top: 18px; border-top: 1px solid var(--line); }
-.submitted-answer { margin-bottom: 12px; padding: 10px 13px; border-radius: 10px; background: #eef3f5; }
-.submitted-text { margin-top: 4px; font-size: clamp(17px, 2.1vw, 23px); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 .speech-line { display: flex; align-items: center; justify-content: space-between; gap: 9px; min-width: 0; }
 .model-answer { color: var(--pine); font-size: clamp(23px, 3vw, 34px); font-weight: 700; line-height: 1.25; letter-spacing: -.028em; margin-top: 5px; overflow-wrap: anywhere; }
 .answer-alternative { margin-top: 11px; }
@@ -428,8 +427,13 @@ input::placeholder, textarea::placeholder { color: #62766d; opacity: 1; }
   body[data-view="study"][data-study-mode="practice"][data-answer-visible] { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
   body[data-view="study"][data-study-mode="practice"] .sidebar,
   body[data-view="study"][data-study-mode="practice"] .mobile-top { display: none; }
-  body[data-view="study"][data-study-mode="practice"] .main { padding-top: calc(10px + env(safe-area-inset-top)); }
+  body[data-view="study"][data-study-mode="practice"] .main {
+    padding-top: calc(10px + env(safe-area-inset-top));
+    padding-left: max(4px, env(safe-area-inset-left));
+    padding-right: max(4px, env(safe-area-inset-right));
+  }
   .practice-progress { margin-bottom: 12px; }
+  .flashcard { padding-inline: 8px; }
   .prompt-label { margin-top: 16px; }
   .answer { margin-top: 16px; padding-top: 13px; }
   .grade {

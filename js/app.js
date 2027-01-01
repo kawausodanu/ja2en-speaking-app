@@ -224,11 +224,22 @@ function fillOptionalText(id, value) {
 }
 
 function displayAnswer(open) {
+  const draft = $("#answer-draft");
+  const hasDraft = Boolean(draft.value.trim());
   answerVisible = open;
   document.body.toggleAttribute("data-answer-visible", open);
-  $("#reveal-area").hidden = open;
+  $("#reveal-area").hidden = open && !hasDraft;
+  $("#reveal-answer").hidden = open;
+  $("#answer-draft-optional").hidden = open;
   $("#answer").hidden = !open;
   $("#grade").hidden = !open;
+  draft.readOnly = open;
+  draft.style.height = "";
+  if (open && hasDraft) {
+    draft.style.height = "0px";
+    draft.style.height = `${draft.scrollHeight + draft.offsetHeight - draft.clientHeight}px`;
+    draft.scrollTop = 0;
+  }
 }
 
 function updateRevealLabel() {
@@ -259,8 +270,6 @@ function renderPractice(plan) {
   $("#chunk-block").hidden = !card.chunk;
   $("#reference-block").hidden = !card.chunk && !card.note;
   $("#answer-draft").value = "";
-  $("#submitted-answer-block").hidden = true;
-  updateText("submitted-answer", "");
   updateRevealLabel();
   displayAnswer(false);
 }
@@ -726,12 +735,8 @@ function bindApp() {
   $("#answer-draft").addEventListener("input", updateRevealLabel);
   $("#reveal-answer").addEventListener("click", () => {
     if (refreshDate()) return;
-    const draft = $("#answer-draft").value;
-    const hasDraft = Boolean(draft.trim());
-    updateText("submitted-answer", hasDraft ? draft : "");
-    $("#submitted-answer-block").hidden = !hasDraft;
     displayAnswer(true);
-    $(hasDraft ? "#submitted-answer" : "#model-answer").focus({ preventScroll: !hasDraft });
+    $("#model-answer").focus({ preventScroll: true });
   });
   $("#grade-miss").addEventListener("click", () => advanceStudy("miss"));
   $("#grade-pass").addEventListener("click", () => advanceStudy("pass"));
@@ -771,12 +776,12 @@ function bindApp() {
   }
 }
 
-if ($("#answer-draft")) {
+if ($("#answer-draft-optional")) {
   bindApp();
 } else {
   // 更新中に旧版のHTMLが先に表示された場合は、現在の画面を読み直す。
   const url = new URL(window.location.href);
-  const revision = "4";
+  const revision = "5";
   if (url.searchParams.get("app-refresh") === revision) {
     showBootError(new Error("新しい画面を読み込めませんでした。もう一度読み込んでください。"));
     $("#boot-restore").hidden = true;
